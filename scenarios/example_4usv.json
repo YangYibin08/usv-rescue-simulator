@@ -1,0 +1,43 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-05-16T00:00:00.000Z",
+  "global": {
+    "bounds": 500,
+    "simSpeed": 1.0,
+    "maxDrones": 2
+  },
+  "usvs": [
+    {
+      "id": 1,
+      "x": 0,
+      "y": 150,
+      "heading": 0,
+      "speed": 8,
+      "drones": 2
+    },
+    {
+      "id": 2,
+      "x": 130,
+      "y": -75,
+      "heading": 120,
+      "speed": 10,
+      "drones": 2
+    },
+    {
+      "id": 3,
+      "x": -130,
+      "y": -75,
+      "heading": 240,
+      "speed": 6,
+      "drones": 2
+    },
+    {
+      "id": 4,
+      "x": 0,
+      "y": -200,
+      "heading": 180,
+      "speed": 5,
+      "drones": 3
+    }
+  ]
+}

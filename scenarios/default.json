@@ -1,0 +1,54 @@
+{
+    "scenario": {
+        "name": "默认仿真场景",
+        "description": "包含3艘无人艇的编队航行"
+    },
+    "usvs": [
+        {
+            "id": "USV-1",
+            "position": {
+                "x": 100,
+                "y": 50
+            },
+            "heading": 0,
+            "speed": 8,
+            "targetSpeed": 10,
+            "targetHeading": 0,
+            "drones": 2
+        },
+        {
+            "id": "USV-2",
+            "position": {
+                "x": -50,
+                "y": 80
+            },
+            "heading": 2.5,
+            "speed": 8,
+            "targetSpeed": 10,
+            "targetHeading": 2.5,
+            "drones": 2
+        },
+        {
+            "id": "USV-3",
+            "position": {
+                "x": -80,
+                "y": -30
+            },
+            "heading": 4.5,
+            "speed": 8,
+            "targetSpeed": 10,
+            "targetHeading": 4.5,
+            "drones": 2
+        }
+    ],
+    "uavs": [],
+    "simulation": {
+        "speed": 1.0,
+        "usvMaxSpeed": 15,
+        "uavMaxSpeed": 50
+    },
+    "display": {
+        "showWelcome": true,
+        "autoStart": false
+    }
+}

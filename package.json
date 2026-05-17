@@ -1,0 +1,90 @@
+{
+  "name": "usv-simulator",
+  "version": "1.0.0",
+  "description": "无人艇群仿真系统",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "build-win": "electron-builder --win --x64",
+    "build-portable": "electron-builder --win portable"
+  },
+  "author": "USV Simulator Team",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^32.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.usvsimulator.app",
+    "productName": "无人艇群仿真系统",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "app2d.js",
+      "fog-webgl.js",
+      "scenarios/**/*",
+      "package.json"
+    ],
+    "extraFiles": [
+      {
+        "from": "config.json",
+        "to": "config.json"
+      },
+      {
+        "from": "PROGRAM.md",
+        "to": "PROGRAM.md"
+      },
+      {
+        "from": "API.md",
+        "to": "API.md"
+      }
+    ],
+    "extraResources": [
+      {
+        "from": "server.py",
+        "to": "server.py"
+      },
+      {
+        "from": "client.py",
+        "to": "client.py"
+      },
+      {
+        "from": "env_client.py",
+        "to": "env_client.py"
+      },
+      {
+        "from": "requirements.txt",
+        "to": "requirements.txt"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "sign": null,
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

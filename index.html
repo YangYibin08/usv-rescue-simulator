@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>无人艇群仿真系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 50%, #075985 100%);
+            color: #e2e8f0;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 50%, #075985 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            transition: opacity 0.5s ease;
+        }
+        
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(56, 189, 248, 0.2);
+            border-top-color: #0ea5e9;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 20px;
+            color: #38bdf8;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 20;
+            background: linear-gradient(180deg, rgba(7, 89, 133, 0.95) 0%, transparent 100%);
+        }
+        
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .header-btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .header-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+        
+        .control-panel {
+            position: fixed;
+            left: 20px;
+            top: 80px;
+            width: 320px;
+            background: rgba(7, 89, 133, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        .panel-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .panel-section {
+            margin-bottom: 20px;
+        }
+        
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .control-group {
+            margin-bottom: 16px;
+        }
+        
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #cbd5e1;
+        }
+        
+        .control-value {
+            color: #0ea5e9;
+            font-weight: 600;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        select {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #ffffff;
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        select:focus {
+            border-color: #ffffff;
+        }
+        
+        .entity-select {
+            background: rgba(186, 230, 253, 0.9) !important;
+            color: #374151 !important;
+            border: 1px solid rgba(14, 165, 233, 0.3);
+        }
+        
+        .entity-select:focus {
+            border-color: #0ea5e9;
+            outline: 2px solid rgba(14, 165, 233, 0.3);
+        }
+        
+        .entity-select option {
+            background: #ffffff;
+            color: #374151;
+            padding: 8px;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(14, 165, 233, 0.3);
+        }
+        
+        .btn-primary.active {
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444, #f87171);
+            color: white;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-group .btn {
+            flex: 1;
+        }
+        
+        .data-panel {
+            position: fixed;
+            right: 20px;
+            top: 80px;
+            width: 360px;
+            background: rgba(7, 89, 133, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            max-height: calc(100vh - 120px);
+            overflow-y: auto;
+            z-index: 10;
+        }
+        
+        .data-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .data-panel::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 3px;
+        }
+        
+        .data-panel::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.5);
+            border-radius: 3px;
+        }
+        
+        .data-table-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        
+        .data-table-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #38bdf8;
+            margin-bottom: 8px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid rgba(56, 189, 248, 0.3);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .data-table thead {
+            background: rgba(15, 23, 42, 0.8);
+        }
+        
+        .data-table th {
+            padding: 8px 6px;
+            text-align: left;
+            color: #94a3b8;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            border-bottom: 2px solid rgba(56, 189, 248, 0.3);
+        }
+        
+        .data-table td {
+            padding: 10px 6px;
+            color: #e2e8f0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .data-table tbody tr {
+            background: rgba(30, 41, 59, 0.5);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .data-table tbody tr:hover {
+            background: rgba(56, 189, 248, 0.15);
+        }
+        
+        .data-table tbody tr.selected {
+            background: rgba(56, 189, 248, 0.3);
+            border-left: 3px solid #0ea5e9;
+        }
+        
+        .data-table tbody tr.selected td:first-child {
+            color: #0ea5e9;
+            font-weight: 600;
+        }
+        
+        .entity-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .entity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .entity-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: #38bdf8;
+        }
+        
+        .entity-status {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .status-active {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+        
+        .status-docked {
+            background: rgba(139, 92, 246, 0.2);
+            color: #8b5cf6;
+        }
+        
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .data-item {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+        }
+        
+        .data-label {
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+        
+        .data-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+        
+        .status-bar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 12px 24px;
+            display: flex;
+            gap: 30px;
+            z-index: 10;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .status-icon {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .status-text {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        
+        .status-number {
+            color: #38bdf8;
+            font-weight: 700;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a1628 0%, #0c2340 30%, #0f3460 60%, #0a1628 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        .modal {
+            background: #0f172a;
+            border-radius: 20px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 32px;
+            width: 900px;
+            max-width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal-overlay.active .modal {
+            transform: scale(1);
+        }
+        
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-bottom: 24px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            color: #e2e8f0;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-input:focus {
+            border-color: #0ea5e9;
+        }
+        
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+        
+        .modal-footer .btn {
+            flex: 1;
+        }
+        
+        .btn-secondary {
+            background: rgba(56, 189, 248, 0.1);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(56, 189, 248, 0.2);
+        }
+
+        .config-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .config-section h3 {
+            color: #ffffff;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .usv-config-list {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        
+        .usv-config-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .usv-config-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .usv-config-header h4 {
+            color: #ffffff;
+            font-size: 16px;
+        }
+        
+        .usv-config-header button {
+            background: rgba(239, 68, 68, 0.8);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .usv-config-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        
+        .usv-config-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .usv-config-field label {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .usv-config-field input {
+            padding: 8px 10px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            font-size: 14px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        .btn-row {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .btn-add {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px dashed rgba(255, 255, 255, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-add:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .scenario-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .scenario-actions .btn {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .config-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .config-actions .btn {
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container">
+        <canvas id="simulation-canvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></canvas>
+        <canvas id="fog-canvas-webgl" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; display: none;"></canvas>
+    </div>
+    
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">正在加载仿真系统...</div>
+    </div>
+    
+    <div class="header" style="display: none;" id="main-header">
+        <div class="logo">
+            <div class="logo-icon">🗺️</div>
+            无人艇群仿真系统
+            <span id="backend-status" style="margin-left: 15px; font-size: 12px; display: flex; align-items: center; gap: 6px;">
+                <span id="status-dot" style="width: 8px; height: 8px; border-radius: 50%; background: #64748b;"></span>
+                <span id="status-text">后端: 未连接</span>
+            </span>
+        </div>
+        <div class="header-actions">
+            <button class="header-btn" onclick="openPanel('guide-panel')">📐 辅助工具</button>
+            <button class="header-btn" onclick="exportScenario()">📥 导出场景</button>
+            <button class="header-btn" onclick="document.getElementById('import-scenario').click()">📤 导入场景</button>
+            <input type="file" id="import-scenario" accept=".json" style="display: none;" onchange="importScenario(event)">
+            <button class="header-btn" style="background: rgba(239, 68, 68, 0.8); color: white;" onclick="endSimulationAndShowStats()">⏹️ 结束仿真</button>
+        </div>
+    </div>
+    
+    <!-- 左侧面板标签栏 -->
+    <div id="left-sidebar" style="position: fixed; left: 0; top: 80px; width: 44px; background: rgba(7, 89, 133, 0.95); backdrop-filter: blur(10px); border-radius: 0 16px 16px 0; border: 1px solid rgba(255, 255, 255, 0.3); border-left: none; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); z-index: 20; display: none; flex-direction: column; align-items: center; padding: 8px 0; gap: 4px;">
+        <div onclick="openPanel('control-panel')" style="width: 36px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.15)'" onmouseout="this.style.background='transparent'" title="控制面板">
+            <span style="font-size: 18px;">🎮</span>
+        </div>
+        <div onclick="openPanel('guide-panel')" style="width: 36px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.15)'" onmouseout="this.style.background='transparent'" title="辅助工具">
+            <span style="font-size: 18px;">📐</span>
+        </div>
+        <div onclick="openPanel('fog-panel')" style="width: 36px; height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.15)'" onmouseout="this.style.background='transparent'" title="迷雾系统">
+            <span style="font-size: 18px;">🌫️</span>
+        </div>
+    </div>
+
+    <div class="control-panel" style="position: fixed; left: 52px; top: 80px; width: 300px; background: rgba(7, 89, 133, 0.95); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.3); padding: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); z-index: 19; display: none;" id="control-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <div class="panel-title" style="margin-bottom: 0;">🎮 控制面板</div>
+            <button onclick="closePanel('control-panel')" style="background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 14px;">✕</button>
+        </div>
+        
+        <div id="control-panel-content">
+            <div class="panel-section">
+                <div class="section-title">选择载体</div>
+                <div class="control-group">
+                    <select id="entity-select" class="entity-select" onchange="selectEntity()" onclick="setTimeout(selectEntity, 10)">
+                    </select>
+                </div>
+            </div>
+            
+            <div class="panel-section">
+                <div class="section-title">运动控制</div>
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>航速</span>
+                        <span class="control-value" id="speed-value">0 m/s</span>
+                    </div>
+                    <input type="range" id="speed-slider" min="0" max="50" step="0.1" value="0" oninput="updateSpeed()">
+                </div>
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>航向</span>
+                        <span class="control-value" id="heading-value">0°</span>
+                    </div>
+                    <input type="range" id="heading-slider" min="0" max="360" step="1" value="0" oninput="updateHeading()">
+                </div>
+            </div>
+            
+            <div class="panel-section" id="drone-controls" style="display: none;">
+                <div class="section-title">无人机控制</div>
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>高度</span>
+                        <span class="control-value" id="altitude-value">50 m</span>
+                    </div>
+                    <input type="range" id="altitude-slider" min="10" max="200" step="5" value="50" oninput="updateAltitude()">
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-success" onclick="launchDrone()" id="launch-btn">🚀 起飞</button>
+                    <button class="btn btn-danger" onclick="landDrone()" id="land-btn" style="display: none;">🪂 降落</button>
+                </div>
+            </div>
+            
+            <div class="panel-section" id="usv-drone-controls">
+                <div class="section-title">舰载无人机</div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="deployDroneFromUSV()">🚁 释放无人机</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="guide-panel" style="position: fixed; left: 52px; top: 80px; width: 300px; background: rgba(7, 89, 133, 0.95); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.3); padding: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); z-index: 19; display: none;" id="guide-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <div class="panel-title" style="margin-bottom: 0;">📐 辅助工具</div>
+            <button onclick="closePanel('guide-panel')" style="background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 14px;">✕</button>
+        </div>
+        
+        <div id="guide-panel-content">
+        <div class="btn-group" style="margin-bottom: 15px;">
+            <button class="btn btn-secondary" onclick="toggleGuideDisplay()">👁️ 显示/隐藏</button>
+            <button class="btn btn-danger" onclick="clearAllGuides()">🗑️ 清空</button>
+        </div>
+        
+        <div class="config-section" style="padding: 12px;">
+            <h3 style="font-size: 14px; margin-bottom: 12px;">🖱️ 交互绘制</h3>
+            <div class="btn-group" style="margin-bottom: 10px;">
+                <button class="btn btn-primary" onclick="setDrawMode('point')" id="btn-draw-point" style="flex: 1; padding: 8px;">📍 点</button>
+                <button class="btn btn-primary" onclick="setDrawMode('line')" id="btn-draw-line" style="flex: 1; padding: 8px;">📏 线</button>
+                <button class="btn btn-primary" onclick="setDrawMode('box')" id="btn-draw-box" style="flex: 1; padding: 8px;">🟦 框</button>
+            </div>
+            <div id="draw-status" style="font-size: 12px; color: #94a3b8; margin-bottom: 10px; text-align: center;">选择绘制模式</div>
+            <button class="btn btn-danger" onclick="cancelDraw()" id="btn-cancel-draw" style="width: 100%; padding: 8px; display: none;">❌ 取消绘制</button>
+        </div>
+        
+        <div class="config-section" style="padding: 12px;">
+            <h3 style="font-size: 14px; margin-bottom: 10px;">✏️ 手动输入</h3>
+            <div class="usv-config-grid" style="grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px;">
+                <div class="usv-config-field">
+                    <label>X坐标</label>
+                    <input type="number" id="guide-point-x" placeholder="0" style="padding: 6px; font-size: 12px; width: 100%; box-sizing: border-box;">
+                </div>
+                <div class="usv-config-field">
+                    <label>Y坐标</label>
+                    <input type="number" id="guide-point-y" placeholder="0" style="padding: 6px; font-size: 12px; width: 100%; box-sizing: border-box;">
+                </div>
+            </div>
+            <button class="btn btn-success" onclick="addGuidePoint()" style="width: 100%; padding: 8px;">添加点</button>
+        </div>
+        
+        <div class="config-section" style="padding: 12px;">
+            <h3 style="font-size: 14px; margin-bottom: 10px;">📋 已添加 (<span id="guide-count">0</span>)</h3>
+            <div id="guide-list" style="max-height: 150px; overflow-y: auto;">
+                <div style="color: rgba(255,255,255,0.5); text-align: center; padding: 15px; font-size: 13px;">暂无辅助元素</div>
+            </div>
+        </div>
+        </div>
+    </div>
+    
+    <!-- 迷雾系统面板 -->
+    <div class="guide-panel" style="position: fixed; left: 52px; top: 80px; width: 300px; background: rgba(7, 89, 133, 0.95); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.3); padding: 20px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); z-index: 19; display: none;" id="fog-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <div class="panel-title" style="margin-bottom: 0;">🌫️ 迷雾系统</div>
+            <button onclick="closePanel('fog-panel')" style="background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 14px;">✕</button>
+        </div>
+        
+        <div id="fog-panel-content">
+        <div class="btn-group" style="margin-bottom: 15px;">
+            <button class="btn btn-primary" id="fog-toggle" onclick="toggleFog()">🌫️ 开启迷雾</button>
+            <button class="btn btn-danger" onclick="resetFog()">🔄 重置迷雾</button>
+        </div>
+        
+        <div class="config-section" style="padding: 12px;">
+            <h3 style="font-size: 14px; margin-bottom: 10px;">🚢 无人艇探测半径</h3>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="range" id="fog-usv-radius" min="30" max="200" value="80" 
+                       oninput="setUSVDetectionRadius(parseInt(this.value))" style="flex: 1;">
+                <span id="fog-usv-radius-value" style="color: #38bdf8; font-weight: bold; min-width: 40px; text-align: right;">80</span>
+            </div>
+        </div>
+        
+        <div class="config-section" style="padding: 12px;">
+            <h3 style="font-size: 14px; margin-bottom: 10px;">🚁 无人机探测半径</h3>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="range" id="fog-uav-radius" min="50" max="300" value="150" 
+                       oninput="setUAVDetectionRadius(parseInt(this.value))" style="flex: 1;">
+                <span id="fog-uav-radius-value" style="color: #38bdf8; font-weight: bold; min-width: 40px; text-align: right;">150</span>
+            </div>
+        </div>
+        
+        <div class="config-section" style="padding: 12px;">
+            <h3 style="font-size: 14px; margin-bottom: 10px;">✨ 边缘精细度</h3>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <input type="range" id="fog-quality" min="1" max="50" value="10" 
+                       oninput="setFogQuality(parseInt(this.value))" style="flex: 1;">
+                <span id="fog-quality-value" style="color: #38bdf8; font-weight: bold; min-width: 40px; text-align: right;">10</span>
+            </div>
+            <div style="margin-top: 8px; font-size: 12px; color: rgba(255, 255, 255, 0.6);">
+                <p>1-10: 性能优先 | 11-30: 平衡 | 31-50: 极致精细</p>
+                <p>提示: 缩放时会自动提升纹理分辨率以保持细节</p>
+            </div>
+        </div>
+        
+        <div class="config-section" style="padding: 12px;">
+            <div style="font-size: 13px; color: rgba(255, 255, 255, 0.8); line-height: 1.6;">
+                <p><strong>说明：</strong></p>
+                <p>• 迷雾覆盖整个仿真区域</p>
+                <p>• 无人艇和无人机移动时会探索周围区域</p>
+                <p>• 已探索区域保持可见</p>
+            </div>
+        </div>
+        </div>
+    </div>
+    
+    <!-- 右侧实时数据面板 -->
+    <div class="data-panel" style="position: fixed; right: 20px; top: 80px; width: 360px; background: rgba(7, 89, 133, 0.95); backdrop-filter: blur(10px); border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.3); padding: 24px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); max-height: calc(100vh - 120px); overflow-y: auto; z-index: 10; display: none;" id="data-panel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <div class="panel-title" style="margin-bottom: 0;">📊 实时数据</div>
+            <button onclick="togglePanel('data-panel')" style="background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 14px;">📌</button>
+        </div>
+        
+        <div id="data-panel-content">
+        <div class="data-table-container">
+            <div class="data-table-title">🚢 无人艇</div>
+            <table class="data-table" id="usv-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>X</th>
+                        <th>Y</th>
+                        <th>航速 (m/s)</th>
+                        <th>航向 (°)</th>
+                        <th>载机</th>
+                    </tr>
+                </thead>
+                <tbody id="usv-data"></tbody>
+            </table>
+            
+            <div class="data-table-title">🚁 无人机</div>
+            <table class="data-table" id="uav-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>X</th>
+                        <th>Y</th>
+                        <th>高度 (m)</th>
+                        <th>航速 (m/s)</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody id="uav-data"></tbody>
+            </table>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="data-table-title" style="margin-bottom: 0;">🧑 待救援人员</div>
+                <button class="btn btn-danger" onclick="startAllRescueTimers()" style="padding: 4px 12px; font-size: 12px;">⏱️ 一键计时</button>
+            </div>
+            <table class="data-table" id="rescue-table">
+                <thead>
+                    <tr>
+                        <th>标签</th>
+                        <th>X</th>
+                        <th>Y</th>
+                        <th>剩余(s)</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody id="rescue-data"></tbody>
+            </table>
+            
+            <div class="data-table-title">📦 打捞物资</div>
+            <table class="data-table" id="salvage-table">
+                <thead>
+                    <tr>
+                        <th>标签</th>
+                        <th>X</th>
+                        <th>Y</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody id="salvage-data"></tbody>
+            </table>
+        </div>
+        </div>
+    </div>
+    
+    <!-- 实时数据面板折叠标签 -->
+    <div style="position: fixed; right: 0; top: 80px; width: 40px; height: 200px; background: rgba(7, 89, 133, 0.95); backdrop-filter: blur(10px); border-radius: 16px 0 0 16px; border: 1px solid rgba(255, 255, 255, 0.3); border-right: none; padding: 8px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); z-index: 9; display: none; align-items: center; justify-content: center; cursor: pointer;" id="data-panel-tab" onclick="togglePanel('data-panel')">
+        <div style="transform: rotate(90deg); white-space: nowrap; font-size: 14px; font-weight: bold; color: #38bdf8;">
+            📊 实时数据
+        </div>
+    </div>
+    
+    <div class="status-bar" style="display: none;" id="status-bar">
+        <div class="status-item">
+            <div class="status-icon"></div>
+            <span class="status-text">仿真状态: <span class="status-number">运行中</span></span>
+        </div>
+        <div class="status-item">
+            <span class="status-text">无人艇: <span class="status-number" id="usv-count">0</span></span>
+        </div>
+        <div class="status-item">
+            <span class="status-text">无人机: <span class="status-number" id="uav-count">0</span></span>
+        </div>
+        <div class="status-item">
+            <span class="status-text">缩放: <span class="status-number" id="zoom-level">1.0x</span></span>
+        </div>
+        <div class="status-item">
+            <span class="status-text">时间: <span class="status-number" id="sim-time">00:00</span></span>
+        </div>
+    </div>
+    
+    <div class="modal-overlay active" id="config-modal">
+        <div style="width: 100%; height: 100%; display: flex; flex-direction: column; padding: 30px 40px 0;">
+            <div style="text-align: center; margin-bottom: 30px;">
+                <div style="font-size: 36px; font-weight: 800; color: #38bdf8; margin-bottom: 8px;">🗺️ 无人艇群仿真系统</div>
+                <div style="font-size: 14px; color: #94a3b8;">配置仿真参数后开始任务</div>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px;">
+                
+                <!-- 模块1: 仿真配置 -->
+                <div style="background: rgba(255,255,255,0.05); border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); padding: 24px; display: flex; flex-direction: column;">
+                    <div style="font-size: 20px; font-weight: 700; color: #38bdf8; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">⚙️ 仿真配置</div>
+                    
+                    <div style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px;">
+                            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px; font-weight: 600;">任务边界（四边形顶点）</div>
+                            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+                                <div style="text-align: center; font-size: 11px; color: #64748b;">顶点1</div>
+                                <div style="text-align: center; font-size: 11px; color: #64748b;">顶点2</div>
+                                <div style="text-align: center; font-size: 11px; color: #64748b;">顶点3</div>
+                                <div style="text-align: center; font-size: 11px; color: #64748b;">顶点4</div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px;">
+                                <div class="usv-config-field">
+                                    <label>X</label>
+                                    <input type="number" id="config-bp-0-x" value="-500">
+                                </div>
+                                <div class="usv-config-field">
+                                    <label>X</label>
+                                    <input type="number" id="config-bp-1-x" value="500">
+                                </div>
+                                <div class="usv-config-field">
+                                    <label>X</label>
+                                    <input type="number" id="config-bp-2-x" value="500">
+                                </div>
+                                <div class="usv-config-field">
+                                    <label>X</label>
+                                    <input type="number" id="config-bp-3-x" value="-500">
+                                </div>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px;">
+                                <div class="usv-config-field">
+                                    <label>Y</label>
+                                    <input type="number" id="config-bp-0-y" value="200">
+                                </div>
+                                <div class="usv-config-field">
+                                    <label>Y</label>
+                                    <input type="number" id="config-bp-1-y" value="200">
+                                </div>
+                                <div class="usv-config-field">
+                                    <label>Y</label>
+                                    <input type="number" id="config-bp-2-y" value="1200">
+                                </div>
+                                <div class="usv-config-field">
+                                    <label>Y</label>
+                                    <input type="number" id="config-bp-3-y" value="1200">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px;">
+                            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px; font-weight: 600;">仿真参数</div>
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                                <div class="usv-config-field">
+                                    <label>仿真速度倍率</label>
+                                    <input type="number" id="config-sim-speed" value="1" min="0.1" max="5" step="0.1">
+                                </div>
+                                <div class="usv-config-field">
+                                    <label>每艘USV最大载机</label>
+                                    <input type="number" id="config-max-drones" value="2" min="1" max="5">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px;">
+                            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px; font-weight: 600;">快捷操作</div>
+                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                <button class="btn btn-secondary" onclick="loadDefaultScenario()" style="font-size: 13px; padding: 10px;">📋 加载默认配置</button>
+                                <button class="btn btn-secondary" onclick="loadFromJSON()" style="font-size: 13px; padding: 10px;">📂 从JSON加载</button>
+                                <input type="file" id="load-json-input" accept=".json" style="display: none;" onchange="handleJSONLoad(event)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 模块2: 无人艇配置 -->
+                <div style="background: rgba(255,255,255,0.05); border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); padding: 24px; display: flex; flex-direction: column;">
+                    <div style="font-size: 20px; font-weight: 700; color: #38bdf8; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">🚢 无人艇配置</div>
+                    
+                    <div style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px;">
+                            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px; font-weight: 600;">快速部署</div>
+                            <div style="display: flex; gap: 10px; align-items: flex-end;">
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>数量</label>
+                                    <input type="number" id="usv-quick-count" value="3" min="1" max="20">
+                                </div>
+                                <button class="btn btn-primary" onclick="quickDeployUSVs()" style="flex: 1; padding: 10px; font-size: 13px;">🎯 自动部署</button>
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                <span style="font-size: 13px; color: #94a3b8; font-weight: 600;">艇列表</span>
+                                <button class="btn btn-primary" onclick="addUSVConfig()" style="padding: 6px 14px; font-size: 12px; width: auto;">➕ 添加</button>
+                            </div>
+                            <div class="usv-config-list" id="usv-config-list" style="max-height: 400px; overflow-y: auto;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 模块3: 救援与打捞 -->
+                <div style="background: rgba(255,255,255,0.05); border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); padding: 24px; display: flex; flex-direction: column;">
+                    <div style="font-size: 20px; font-weight: 700; color: #38bdf8; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">🆘 救援与打捞</div>
+                    
+                    <div style="flex: 1; display: flex; flex-direction: column; gap: 16px;">
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px;">
+                            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px; font-weight: 600;">🧑 待救援人员</div>
+                            <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px;">
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>数量</label>
+                                    <input type="number" id="rescue-quick-count" value="3" min="0" max="50">
+                                </div>
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>等待时间(秒)</label>
+                                    <input type="number" id="rescue-default-wait" value="7200" min="10" max="86400">
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px;">
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>救援距离(m)</label>
+                                    <input type="number" id="rescue-distance" value="20" min="1" max="100">
+                                </div>
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>救援时间(秒)</label>
+                                    <input type="number" id="rescue-time" value="10" min="1" max="600">
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-primary" onclick="quickDeployRescue()" style="flex: 1; padding: 8px; font-size: 12px;">🎲 随机生成</button>
+                                <button class="btn btn-secondary" onclick="addRescueConfig()" style="flex: 1; padding: 8px; font-size: 12px;">✏️ 手动添加</button>
+                            </div>
+                            <div id="rescue-config-list" style="max-height: 200px; overflow-y: auto; margin-top: 10px;">
+                            </div>
+                        </div>
+                        
+                        <div style="background: rgba(255,255,255,0.05); border-radius: 10px; padding: 16px;">
+                            <div style="font-size: 13px; color: #94a3b8; margin-bottom: 12px; font-weight: 600;">📦 打捞物资</div>
+                            <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px;">
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>数量</label>
+                                    <input type="number" id="salvage-quick-count" value="2" min="0" max="50">
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px;">
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>打捞距离(m)</label>
+                                    <input type="number" id="salvage-distance" value="20" min="1" max="100">
+                                </div>
+                                <div class="usv-config-field" style="flex: 1;">
+                                    <label>打捞时间(秒)</label>
+                                    <input type="number" id="salvage-time" value="30" min="1" max="600">
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 8px;">
+                                <button class="btn btn-primary" onclick="quickDeploySalvage()" style="flex: 1; padding: 8px; font-size: 12px;">🎲 随机生成</button>
+                                <button class="btn btn-secondary" onclick="addSalvageConfig()" style="flex: 1; padding: 8px; font-size: 12px;">✏️ 手动添加</button>
+                            </div>
+                            <div id="salvage-config-list" style="max-height: 200px; overflow-y: auto; margin-top: 10px;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <div style="display: flex; gap: 12px; padding: 16px 0; justify-content: center; background: linear-gradient(to top, rgba(15,23,42,1) 60%, rgba(15,23,42,0)); flex-shrink: 0;">
+                <button class="btn btn-secondary" onclick="closeConfigModal()" style="width: 160px; padding: 14px;">取消</button>
+                <button class="btn btn-primary" onclick="applyConfig()" style="width: 240px; padding: 14px; font-size: 16px;">🚀 开始仿真</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 统计结果弹窗 -->
+    <div id="stats-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; backdrop-filter: blur(5px);">
+        <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(135deg, #0f172a, #1e293b); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 32px; min-width: 520px; max-width: 700px; max-height: 85vh; overflow-y: auto; box-shadow: 0 25px 50px rgba(0,0,0,0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                <h2 style="color: #38bdf8; font-size: 22px; margin: 0;">📊 仿真统计报告</h2>
+                <button onclick="closeStatsModal()" style="background: rgba(255,255,255,0.1); border: none; color: white; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-size: 16px;">✕</button>
+            </div>
+            <div id="stats-content"></div>
+            <div style="display: flex; gap: 12px; margin-top: 24px; justify-content: center;">
+                <button class="btn btn-primary" onclick="exportStats()" style="padding: 10px 24px;">📥 导出报告</button>
+                <button class="btn btn-secondary" onclick="closeStatsModal()" style="padding: 10px 24px;">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="fog-webgl.js"></script>
+    <script src="app2d.js"></script>
+</body>
+</html>
